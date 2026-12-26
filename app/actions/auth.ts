@@ -2,6 +2,7 @@
 
 import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { allowLogin, forgetLoginAttempts } from '@/lib/login-limit';
 import {
   SESSION_COOKIE,
   SESSION_SECONDS,
@@ -9,12 +10,6 @@ import {
   createSessionToken,
   isLoginConfigured,
 } from '@/lib/session';
-
-// Shared by all visitors, because client IP headers can be faked. Kept in
-// memory, so it applies per server process.
-const MAX_FAILURES = 10;
-const WINDOW_MS = 60_000;
-let failures: number[] = [];
 
 // A secure cookie needs https. The phone app may also reach this computer over
 // home Wi-Fi without it, and only an address inside that network may do so.
@@ -29,17 +24,13 @@ export async function login(_previous: string | null, formData: FormData): Promi
     return 'Login is not set up. Set ADMIN_PASSWORD (12+ characters) and SESSION_SECRET (32+ characters) on the server.';
   }
 
-  const now = Date.now();
-  failures = failures.filter((time) => now - time < WINDOW_MS);
-  if (failures.length >= MAX_FAILURES) {
-    return 'Too many failed attempts. Wait a minute and try again.';
-  }
+  if (!(await allowLogin())) return 'Too many attempts. Wait 10 minutes and try again.';
 
   const password = formData.get('password');
   if (typeof password !== 'string' || !checkPassword(password)) {
-    failures.push(now);
     return 'Incorrect password.';
   }
+  await forgetLoginAttempts();
 
   (await cookies()).set(SESSION_COOKIE, createSessionToken(), {
     httpOnly: true,
