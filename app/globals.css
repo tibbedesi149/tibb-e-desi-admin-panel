@@ -1,0 +1,233 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-urdu: var(--font-nastaliq), serif;
+}
+
+@custom-variant dark (&:where([data-theme='dark'] *));
+
+/* White mode. Screens use only these names, so black mode below changes the values and nothing else. */
+@theme {
+  --color-velvet: #0c2620;
+  --color-haldi: #e9a91f;
+  --color-ground: #f1f5f3;
+  --color-surface: #ffffff;
+  --color-field: #ffffff;
+  --color-emerald-50: #eaf6f0;
+  --color-emerald-100: #d6eee2;
+  --color-emerald-200: #a5d8bf;
+  --color-emerald-500: #22936a;
+  --color-emerald-600: #187752;
+  --color-emerald-700: #146545;
+  --color-emerald-800: #104f37;
+  --color-slate-50: #f6f9f7;
+  --color-slate-100: #eef2f0;
+  --color-slate-200: #e1e8e4;
+  --color-slate-300: #c9d4ce;
+  --color-slate-400: #74857c;
+  --color-slate-500: #56675e;
+  --color-slate-600: #44544c;
+  --color-slate-700: #33413a;
+  --color-slate-800: #212d27;
+  --color-slate-900: #121b17;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.35;
+  --text-sm: 0.875rem;
+  --animate-grow-up: grow-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  --animate-grow-across: grow-across 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  @keyframes grow-up {
+    from { transform: scaleY(0); }
+  }
+  @keyframes grow-across {
+    from { transform: scaleX(0); }
+  }
+}
+
+@layer base {
+  /* Black mode: true black behind, with sheets just light enough to see. */
+  html[data-theme='dark'] {
+    color-scheme: dark;
+    --color-ground: #000000;
+    --color-surface: #0b0d0c;
+    --color-field: #111413;
+    --color-emerald-50: #0c1f17;
+    --color-emerald-100: #123024;
+    --color-emerald-200: #1f5a42;
+    --color-emerald-500: #2fa679;
+    --color-emerald-600: #1c8159;
+    --color-emerald-700: #6fdcaa;
+    --color-emerald-800: #9be9c5;
+    --color-slate-50: #121514;
+    --color-slate-100: #181c1a;
+    --color-slate-200: #212624;
+    --color-slate-300: #353c39;
+    --color-slate-400: #86938d;
+    --color-slate-500: #a0ada7;
+    --color-slate-600: #b8c3be;
+    --color-slate-700: #ced7d3;
+    --color-slate-800: #e2e8e5;
+    --color-slate-900: #f5f8f6;
+    --color-amber-50: #1d1606;
+    --color-amber-100: #33260a;
+    --color-amber-800: #f3c55a;
+    --color-amber-900: #f8d583;
+    --color-red-50: #210d0d;
+    --color-red-100: #351414;
+    --color-red-200: #5a2222;
+    --color-red-300: #7a2f2f;
+    --color-red-700: #fca5a5;
+    --color-red-800: #fecaca;
+    --color-sky-100: #0c2838;
+    --color-sky-900: #a9dcfa;
+  }
+  html {
+    background: var(--color-ground);
+    color-scheme: light;
+  }
+  body {
+    @apply font-sans text-base text-slate-900 antialiased;
+    /* This font sets words close together. */
+    word-spacing: 0.06em;
+  }
+  h1, h2 {
+    @apply font-bold tracking-tight text-balance;
+    word-spacing: 0.12em;
+  }
+  button, input, select, textarea {
+    word-spacing: inherit;
+  }
+  button:not(:disabled), summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-haldi);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .card, .panel {
+    @apply rounded-2xl border border-slate-200 bg-surface;
+    box-shadow: 0 1px 2px rgb(18 27 23 / 0.05), 0 6px 18px rgb(18 27 23 / 0.035);
+    animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  /* Sheets arrive one after another. Only the first few wait, so nothing feels slow. */
+  :is(.card, .panel):nth-child(2) { animation-delay: 50ms; }
+  :is(.card, .panel):nth-child(3) { animation-delay: 100ms; }
+  :is(.card, .panel):nth-child(n + 4) { animation-delay: 150ms; }
+  /* The one sheet that leads a page. */
+  .panel, .tint {
+    background-image: linear-gradient(to bottom left, color-mix(in srgb, var(--tint, var(--color-emerald-500)) 13%, transparent), transparent 55%);
+  }
+  /* A sheet you can press. */
+  .lift {
+    transition: translate 0.2s, box-shadow 0.2s, border-color 0.2s;
+  }
+  .lift:hover {
+    translate: 0 -3px;
+    border-color: color-mix(in srgb, var(--tint, var(--color-emerald-500)) 45%, var(--color-slate-200));
+    box-shadow: 0 12px 28px rgb(18 27 23 / 0.1);
+  }
+  .bar {
+    background: color-mix(in srgb, var(--color-surface) 86%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-widest text-slate-500;
+  }
+  /* A paper ticket, with a bite out of the top and bottom where the stub ends. */
+  .ticket {
+    mask:
+      radial-gradient(circle 0.75rem at var(--stub) 0, transparent 96%, #000) top / 100% 51% no-repeat,
+      radial-gradient(circle 0.75rem at var(--stub) 100%, transparent 96%, #000) bottom / 100% 51% no-repeat;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-slate-200;
+  }
+  .btn, .btn-primary, .btn-danger {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-1.5 text-sm font-semibold transition active:scale-97 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn {
+    @apply border-slate-300 bg-surface text-slate-800 hover:bg-slate-100;
+  }
+  .btn-primary {
+    @apply border-emerald-600 bg-emerald-600 text-white hover:brightness-110;
+  }
+  .btn-danger {
+    @apply border-red-300 bg-red-50 text-red-700 hover:bg-red-100;
+  }
+  .field {
+    @apply w-full rounded-lg border border-slate-300 bg-field px-3 py-2 text-base text-slate-900 placeholder:text-slate-400 transition-shadow focus:border-emerald-600 focus:outline-2 focus:outline-emerald-500/40;
+  }
+  .label {
+    @apply mb-1 block text-sm font-semibold text-slate-700;
+  }
+  .tab {
+    @apply -mb-px inline-flex min-h-12 items-center gap-2 whitespace-nowrap border-b-3 border-transparent px-4 text-slate-600 first:pl-1 hover:text-slate-900 aria-[current=true]:border-emerald-600 aria-[current=true]:font-bold aria-[current=true]:text-slate-900 aria-pressed:border-emerald-600 aria-pressed:font-bold aria-pressed:text-slate-900;
+  }
+  .tab-count {
+    @apply min-w-6 rounded-full bg-slate-200 px-1.5 text-center text-sm font-bold tabular-nums text-slate-700;
+  }
+  .btn-haldi {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-haldi px-6 text-base font-bold text-velvet transition hover:bg-[#f5bb3f] active:scale-97 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .mehrab {
+    clip-path: url(#mehrab);
+  }
+  .link {
+    @apply font-semibold text-emerald-700 underline decoration-emerald-200 decoration-2 underline-offset-4 hover:decoration-emerald-600;
+  }
+}
+
+@keyframes rise {
+  /* Never invisible, so a slow phone still shows the page at once. */
+  from { transform: translateY(12px); }
+}
+@keyframes draw {
+  from { stroke-dasharray: 0 100; }
+}
+.ring-arc {
+  animation: draw 0.9s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes pop {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+}
+@keyframes reveal {
+  from { clip-path: circle(0 at var(--x) var(--y)); }
+  to { clip-path: circle(var(--r) at var(--x) var(--y)); }
+}
+dialog[open] {
+  animation: pop 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The new theme opens as a circle from the button (see ThemeButton). */
+::view-transition-old(root), ::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-new(root) {
+  animation: reveal 0.5s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::view-transition-new(root) {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  /* The packing slip is black on white paper in both modes. */
+  html, html[data-theme='dark'] {
+    background: white;
+    color-scheme: light;
+    --color-slate-300: #b9c4b3;
+  }
+  body {
+    color: black;
+  }
+}
