@@ -1,3 +1,12 @@
+/** A choice such as "4 bottles". `units` is how many it takes from the stock. */
+export interface Variant {
+  id: string;
+  name: string;
+  price: number;
+  original_price: number;
+  units: number;
+}
+
 export interface DbProduct {
   id: string;
   name: string;
@@ -18,6 +27,8 @@ export interface DbProduct {
   card_bg: string | null;
   accent_color: string | null;
   stock_quantity: number;
+  unlimited_stock: boolean;
+  variants: Variant[];
   is_active: boolean;
   created_at?: string;
   updated_at?: string;

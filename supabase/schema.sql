@@ -263,6 +263,13 @@ ALTER VIEW public.products_view SET (security_invoker = true);
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS category TEXT;
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS care TEXT;
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS video TEXT;
+-- Choices such as "1 bottle" and "4 bottles":
+-- [{"id": "4-bottles", "name": "4 bottles", "price": 1996, "original_price": 1996, "units": 4}]
+-- units is how many a choice takes from the stock. The product's own price is that of the first choice.
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS variants JSONB NOT NULL DEFAULT '[]'::jsonb;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS unlimited_stock BOOLEAN NOT NULL DEFAULT false;
+-- How many this line took from the stock, 0 for unlimited stock. Empty on orders from before choices existed.
+ALTER TABLE public.order_items ADD COLUMN IF NOT EXISTS stock_units INTEGER;
 
 -- The products. They start hidden with no stock: fill in what is missing, enter
 -- the real stock and switch them on in the admin panel.
@@ -466,6 +473,10 @@ DECLARE
     v_coupon public.coupons;
     v_error TEXT;
     v_settings public.store_settings;
+    v_product TEXT := '';
+    v_units INTEGER := 0;
+    v_price NUMERIC;
+    v_name TEXT;
 BEGIN
     IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array'
        OR jsonb_array_length(p_items) NOT BETWEEN 1 AND 50 THEN
@@ -473,27 +484,47 @@ BEGIN
     END IF;
 
     FOR v_line IN
-        SELECT i.id, i.quantity, p.name, p.price, p.is_active, coalesce(p.stock_quantity, 0) AS stock
+        SELECT i.id, i.variant, i.quantity, p.name, p.price, p.is_active, p.unlimited_stock,
+            coalesce(p.stock_quantity, 0) AS stock, v.choice,
+            CASE WHEN v.choice IS NULL THEN 1 ELSE greatest(coalesce((v.choice->>'units')::int, 1), 1) END AS units,
+            i.variant <> '' OR jsonb_array_length(p.variants) > 0 AS has_choice
         FROM (
-            SELECT x.id, sum(x.quantity)::int AS quantity
-            FROM jsonb_to_recordset(p_items) AS x(id TEXT, quantity INTEGER) GROUP BY x.id
+            SELECT x.id, coalesce(x.variant, '') AS variant, sum(x.quantity)::int AS quantity
+            FROM jsonb_to_recordset(p_items) AS x(id TEXT, variant TEXT, quantity INTEGER) GROUP BY 1, 2
         ) AS i
         LEFT JOIN public.products AS p ON p.id = i.id
-        ORDER BY i.id
+        -- No choice named: the first one.
+        LEFT JOIN LATERAL (
+            SELECT e.choice FROM jsonb_array_elements(p.variants) WITH ORDINALITY AS e(choice, n)
+            WHERE i.variant = '' OR e.choice->>'id' = i.variant ORDER BY e.n LIMIT 1
+        ) AS v ON true
+        ORDER BY i.id, i.variant
     LOOP
         IF v_line.name IS NULL OR v_line.is_active IS NOT TRUE THEN
             RAISE EXCEPTION '% is no longer available. Please remove it from your bag.', coalesce(v_line.name, 'An item');
-        ELSIF v_line.quantity IS NULL OR v_line.quantity NOT BETWEEN 1 AND 20 THEN
-            RAISE EXCEPTION 'You can order 1 to 20 of %.', v_line.name;
-        ELSIF v_line.stock <= 0 THEN
-            RAISE EXCEPTION '% is out of stock. Please remove it from your bag.', v_line.name;
-        ELSIF v_line.quantity > v_line.stock THEN
-            RAISE EXCEPTION 'Only % of % left in stock.', v_line.stock, v_line.name;
+        ELSIF v_line.has_choice AND v_line.choice IS NULL THEN
+            RAISE EXCEPTION 'This choice of % is no longer available. Please remove it from your bag.', v_line.name;
         END IF;
-        v_subtotal := v_subtotal + v_line.price * v_line.quantity;
+        v_name := v_line.name || coalesce(', ' || (v_line.choice->>'name'), '');
+        v_price := coalesce((v_line.choice->>'price')::numeric, v_line.price);
+        IF v_line.quantity IS NULL OR v_line.quantity NOT BETWEEN 1 AND 20 THEN
+            RAISE EXCEPTION 'You can order 1 to 20 of %.', v_name;
+        END IF;
+        -- All choices of a product share its stock.
+        v_units := CASE WHEN v_product = v_line.id THEN v_units ELSE 0 END + v_line.quantity * v_line.units;
+        v_product := v_line.id;
+        IF NOT v_line.unlimited_stock THEN
+            IF v_line.stock <= 0 THEN
+                RAISE EXCEPTION '% is out of stock. Please remove it from your bag.', v_line.name;
+            ELSIF v_units > v_line.stock THEN
+                RAISE EXCEPTION 'Only % of % left in stock.', v_line.stock, v_line.name;
+            END IF;
+        END IF;
+        v_subtotal := v_subtotal + v_price * v_line.quantity;
         v_lines := v_lines || jsonb_build_object(
-            'id', v_line.id, 'name', v_line.name, 'quantity', v_line.quantity,
-            'unit_price', v_line.price, 'total', v_line.price * v_line.quantity);
+            'id', v_line.id, 'variant', v_line.variant, 'name', v_name, 'quantity', v_line.quantity,
+            'unit_price', v_price, 'total', v_price * v_line.quantity,
+            'stock_units', CASE WHEN v_line.unlimited_stock THEN 0 ELSE v_line.quantity * v_line.units END);
     END LOOP;
 
     IF v_code IS NOT NULL THEN
@@ -595,12 +626,15 @@ BEGIN
         (v_price->>'shipping')::numeric, (v_price->>'total')::numeric, v_price->>'coupon', true
     ) RETURNING * INTO v_order;
 
-    INSERT INTO public.order_items (order_id, product_id, product_name, quantity, unit_price, total_price)
-    SELECT v_order.id, x.id, x.name, x.quantity, x.unit_price, x.total
-    FROM jsonb_to_recordset(v_price->'items') AS x(id TEXT, name TEXT, quantity INTEGER, unit_price NUMERIC, total NUMERIC);
+    INSERT INTO public.order_items (order_id, product_id, product_name, quantity, unit_price, total_price, stock_units)
+    SELECT v_order.id, x.id, x.name, x.quantity, x.unit_price, x.total, x.stock_units
+    FROM jsonb_to_recordset(v_price->'items')
+        AS x(id TEXT, name TEXT, quantity INTEGER, unit_price NUMERIC, total NUMERIC, stock_units INTEGER);
 
-    UPDATE public.products AS p SET stock_quantity = p.stock_quantity - x.quantity
-    FROM jsonb_to_recordset(v_price->'items') AS x(id TEXT, quantity INTEGER) WHERE p.id = x.id;
+    UPDATE public.products AS p SET stock_quantity = p.stock_quantity - x.units
+    FROM (SELECT l.id, sum(l.stock_units)::int AS units
+          FROM jsonb_to_recordset(v_price->'items') AS l(id TEXT, stock_units INTEGER) GROUP BY l.id) AS x
+    WHERE p.id = x.id AND x.units > 0;
 
     UPDATE public.coupons SET used_count = used_count + 1 WHERE code = v_price->>'coupon';
     INSERT INTO public.order_events (order_id, event) VALUES (v_order.id, 'Order placed on the website');
@@ -643,20 +677,20 @@ BEGIN
 
     IF p_status = 'cancelled' AND v_order.stock_deducted THEN
         UPDATE public.products AS p SET stock_quantity = coalesce(p.stock_quantity, 0) + i.quantity
-        FROM (SELECT product_id, sum(quantity)::int AS quantity FROM public.order_items
+        FROM (SELECT product_id, sum(coalesce(stock_units, quantity))::int AS quantity FROM public.order_items
               WHERE order_id = p_order_id GROUP BY product_id) AS i
         WHERE p.id = i.product_id;
         UPDATE public.coupons SET used_count = greatest(used_count - 1, 0) WHERE code = v_order.coupon_code;
         UPDATE public.orders SET stock_deducted = false WHERE id = p_order_id;
     ELSIF v_order.order_status = 'cancelled' THEN
         SELECT string_agg(p.name, ', ') INTO v_short
-        FROM (SELECT product_id, sum(quantity) AS quantity FROM public.order_items
+        FROM (SELECT product_id, sum(coalesce(stock_units, quantity)) AS quantity FROM public.order_items
               WHERE order_id = p_order_id GROUP BY product_id) AS i
         JOIN public.products AS p ON p.id = i.product_id
-        WHERE coalesce(p.stock_quantity, 0) < i.quantity;
+        WHERE i.quantity > 0 AND NOT p.unlimited_stock AND coalesce(p.stock_quantity, 0) < i.quantity;
         IF v_short IS NOT NULL THEN RAISE EXCEPTION 'Not enough stock to reopen this order: %', v_short; END IF;
         UPDATE public.products AS p SET stock_quantity = p.stock_quantity - i.quantity
-        FROM (SELECT product_id, sum(quantity)::int AS quantity FROM public.order_items
+        FROM (SELECT product_id, sum(coalesce(stock_units, quantity))::int AS quantity FROM public.order_items
               WHERE order_id = p_order_id GROUP BY product_id) AS i
         WHERE p.id = i.product_id;
         UPDATE public.coupons SET used_count = used_count + 1 WHERE code = v_order.coupon_code;
@@ -694,7 +728,7 @@ RETURNS JSONB LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
             WHERE l.day > d - 30 GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 5) AS t),
         'low_stock', (SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
             SELECT id, name, coalesce(stock_quantity, 0) AS stock FROM public.products
-            WHERE is_active AND coalesce(stock_quantity, 0) < 20 ORDER BY 3, 2 LIMIT 8) AS t),
+            WHERE is_active AND NOT unlimited_stock AND coalesce(stock_quantity, 0) < 20 ORDER BY 3, 2 LIMIT 8) AS t),
         'follow_ups', (SELECT coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) FROM (
             SELECT id, name, phone, follow_up_on FROM public.customers, today
             WHERE follow_up_on <= d ORDER BY follow_up_on, name LIMIT 8) AS t),

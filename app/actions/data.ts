@@ -2,7 +2,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { asAdmin } from '@/lib/admin-db';
-import { normalizePhone } from '@/lib/format';
+import { normalizePhone, slugify } from '@/lib/format';
 import type {
   ContactMessage,
   Coupon,
@@ -46,7 +46,7 @@ const text = (value: unknown, max: number) => String(value ?? '').trim().slice(0
 
 function amount(value: unknown, name: string) {
   const n = Number(value);
-  if (!Number.isFinite(n) || n < 0 || n > 9_999_999) throw new Error(`${name} must be 0 or more`);
+  if (!Number.isFinite(n) || n < 0 || n > 9_999_999) throw new Error(`${name} must be between 0 and 99,99,999`);
   return n;
 }
 
@@ -65,7 +65,7 @@ async function updateRow(db: SupabaseClient, table: string, id: string, values: 
 const PRODUCT_FIELDS = [
   'id', 'name', 'urdu_name', 'tagline', 'description', 'price', 'original_price',
   'stock_quantity', 'image', 'card_bg', 'accent_color', 'benefits', 'ingredients',
-  'how_to_use', 'care', 'is_active', 'category',
+  'how_to_use', 'care', 'is_active', 'category', 'variants', 'unlimited_stock',
 ] as const;
 
 export async function listProducts() {
@@ -82,6 +82,24 @@ function productValues(input: Partial<DbProduct>) {
   if ('original_price' in values) amount(values.original_price, 'Original price');
   if ('stock_quantity' in values && !Number.isInteger(amount(values.stock_quantity, 'Stock'))) {
     throw new Error('Stock must be a whole number');
+  }
+  if ('variants' in values) {
+    values.variants = (values.variants ?? []).slice(0, 10).map((v) => {
+      const name = text(v?.name, 60);
+      const id = slugify(name ?? '');
+      if (!name || !id) throw new Error('Name each choice in English letters or numbers, such as "4 bottles"');
+      const price = amount(v.price, `Price of ${name}`);
+      if (!price) throw new Error(`Enter a price for ${name}`);
+      const units = amount(v.units, `Stock used by ${name}`);
+      if (!Number.isInteger(units) || units < 1) throw new Error(`Stock used by ${name} must be 1 or more`);
+      return { id, name, price, original_price: amount(v.original_price || price, `MRP of ${name}`), units };
+    });
+    if (new Set(values.variants.map((v) => v.id)).size < values.variants.length) {
+      throw new Error('Two choices have the same name');
+    }
+    // Lists and cards show the product's own price, so it follows the first choice.
+    const [first] = values.variants;
+    if (first) Object.assign(values, { price: first.price, original_price: first.original_price });
   }
   return values;
 }

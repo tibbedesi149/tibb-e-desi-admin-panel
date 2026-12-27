@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Minus, Plus, Search } from 'lucide-react';
+import { Minus, Plus, Search, Trash2 } from 'lucide-react';
 import { createProduct, deleteProduct, updateProduct } from '@/app/actions/data';
 import { ImageField } from '@/components/ImageField';
 import { ActionError } from '@/components/ui/ActionError';
@@ -10,14 +10,60 @@ import { Photo } from '@/components/ui/Photo';
 import { Switch } from '@/components/ui/Switch';
 import { CATEGORIES } from '@/lib/categories';
 import { rupees, slugify } from '@/lib/format';
-import type { DbProduct } from '@/lib/types';
+import type { DbProduct, Variant } from '@/lib/types';
 import { useAction } from '@/lib/use-action';
 
 const lines = (value: string) => value.split('\n').map((l) => l.trim()).filter(Boolean);
 
+type ChoiceRow = { key: number; name: string; price: string; mrp: string; units: string };
+let nextKey = 0;
+const toRow = (v?: Variant): ChoiceRow => ({
+  key: nextKey++, name: v?.name ?? '', price: v ? String(v.price) : '', mrp: v ? String(v.original_price) : '', units: String(v?.units ?? 1),
+});
+
+/** Choices such as "1 bottle" and "4 bottles", each with its own price. */
+function ChoicesField({ rows, onChange }: { rows: ChoiceRow[]; onChange: (rows: ChoiceRow[]) => void }) {
+  const set = (key: number, change: Partial<ChoiceRow>) => onChange(rows.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  return (
+    <fieldset>
+      <legend className="label">Choices (optional), such as 1 bottle and 4 bottles</legend>
+      <ul className="space-y-3">
+        {rows.map((r, i) => (
+          <li key={r.key} className="grid grid-cols-3 items-end gap-3 rounded-md border border-slate-200 p-3 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+            <div className="max-sm:col-span-3">
+              <label htmlFor={`c-name-${r.key}`} className="label">{i === 0 ? 'Name (shown first)' : 'Name'}</label>
+              <input id={`c-name-${r.key}`} required maxLength={60} value={r.name} onChange={(e) => set(r.key, { name: e.target.value })} className="field" />
+            </div>
+            <div>
+              <label htmlFor={`c-price-${r.key}`} className="label">Price, ₹</label>
+              <input id={`c-price-${r.key}`} type="number" min={1} step="any" required value={r.price} onChange={(e) => set(r.key, { price: e.target.value })} className="field" />
+            </div>
+            <div>
+              <label htmlFor={`c-mrp-${r.key}`} className="label">MRP, ₹</label>
+              <input id={`c-mrp-${r.key}`} type="number" min={0} step="any" value={r.mrp} onChange={(e) => set(r.key, { mrp: e.target.value })} className="field" />
+            </div>
+            <div>
+              <label htmlFor={`c-units-${r.key}`} className="label">Pieces</label>
+              <input id={`c-units-${r.key}`} type="number" min={1} step={1} required value={r.units} onChange={(e) => set(r.key, { units: e.target.value })} className="field" />
+            </div>
+            <button type="button" aria-label={`Remove choice ${r.name || i + 1}`} onClick={() => onChange(rows.filter((x) => x !== r))} className="grid size-11 place-items-center text-red-700">
+              <Trash2 className="size-5" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={() => onChange([...rows, toRow()])} disabled={rows.length >= 10} className={`btn ${rows.length ? 'mt-3' : ''}`}>
+        <Plus className="size-4" /> Add a choice
+      </button>
+    </fieldset>
+  );
+}
+
 function ProductForm({ product: p, onClose }: { product?: DbProduct; onClose: () => void }) {
   const { run, busy, error } = useAction();
   const [image, setImage] = useState(p?.image ?? '');
+  const [choices, setChoices] = useState<ChoiceRow[]>(() => (p?.variants ?? []).map(toRow));
+  const [unlimited, setUnlimited] = useState(p?.unlimited_stock ?? false);
 
   return (
     <Dialog title={p ? `Edit ${p.name}` : 'Add product'} onClose={onClose}>
@@ -28,8 +74,11 @@ function ProductForm({ product: p, onClose }: { product?: DbProduct; onClose: ()
           const values: Partial<DbProduct> = {
             name: f.name.trim(), urdu_name: f.urdu_name.trim(), tagline: f.tagline.trim(),
             description: f.description.trim(), how_to_use: f.how_to_use.trim(), care: f.care.trim(), category: f.category,
-            price: Number(f.price), original_price: Number(f.original_price || f.price),
-            stock_quantity: Number(f.stock_quantity), benefits: lines(f.benefits),
+            ...(choices.length === 0 && { price: Number(f.price), original_price: Number(f.original_price || f.price) }),
+            variants: choices.map((c) => ({
+              id: '', name: c.name, price: Number(c.price), original_price: Number(c.mrp || c.price), units: Number(c.units),
+            })),
+            unlimited_stock: unlimited, ...(!unlimited && { stock_quantity: Number(f.stock_quantity) }), benefits: lines(f.benefits),
             ingredients: lines(f.ingredients), image, is_active: f.is_active === 'on',
           };
           run(
@@ -61,7 +110,9 @@ function ProductForm({ product: p, onClose }: { product?: DbProduct; onClose: ()
             </select>
           </div>
         </div>
+        <ChoicesField rows={choices} onChange={setChoices} />
         <div className="grid gap-4 sm:grid-cols-3">
+          {choices.length === 0 && (<>
           <div>
             <label htmlFor="p-price" className="label">Price, ₹</label>
             <input id="p-price" name="price" type="number" min={1} step="any" required defaultValue={p && Number(p.price)} className="field" />
@@ -70,9 +121,14 @@ function ProductForm({ product: p, onClose }: { product?: DbProduct; onClose: ()
             <label htmlFor="p-mrp" className="label">MRP, ₹ (optional)</label>
             <input id="p-mrp" name="original_price" type="number" min={0} step="any" defaultValue={p && Number(p.original_price)} className="field" />
           </div>
+          </>)}
           <div>
             <label htmlFor="p-stock" className="label">Stock</label>
-            <input id="p-stock" name="stock_quantity" type="number" min={0} step={1} required defaultValue={p?.stock_quantity} className="field" />
+            <input id="p-stock" name="stock_quantity" type="number" min={0} step={1} required disabled={unlimited} defaultValue={p?.stock_quantity} className="field disabled:opacity-50" />
+            <label className="mt-2 flex items-center gap-2">
+              <input type="checkbox" checked={unlimited} onChange={(e) => setUnlimited(e.target.checked)} className="size-5 accent-emerald-600" />
+              Unlimited stock
+            </label>
           </div>
         </div>
         <div>
@@ -173,7 +229,7 @@ function StockField({ product: p }: { product: DbProduct }) {
 
 function ProductCard({ product: p, onEdit }: { product: DbProduct; onEdit: () => void }) {
   const { run, busy, error } = useAction();
-  const low = p.stock_quantity < LOW;
+  const low = !p.unlimited_stock && p.stock_quantity < LOW;
 
   return (
     <li className="card flex flex-col p-4">
@@ -190,6 +246,7 @@ function ProductCard({ product: p, onEdit }: { product: DbProduct; onEdit: () =>
           <span className="block text-lg font-bold leading-snug group-hover:underline">{p.name}</span>
           {p.urdu_name && <span lang="ur" className="block font-urdu leading-[2.1] text-emerald-700">{p.urdu_name}</span>}
           <span className="block text-slate-500">{p.category ?? 'No category'}</span>
+          {p.variants.length > 0 && <span className="block text-sm text-slate-500">{p.variants.map((v) => v.name).join(', ')}</span>}
           <span className="mt-1 block tabular-nums">
             <strong className="text-lg">{rupees(p.price)}</strong>
             {Number(p.original_price) > Number(p.price) && <s className="ml-2 text-slate-500">{rupees(p.original_price)}</s>}
@@ -198,10 +255,10 @@ function ProductCard({ product: p, onEdit }: { product: DbProduct; onEdit: () =>
       </button>
 
       <div className="mt-auto pt-4">
-        <p className={`mb-1.5 text-sm font-semibold ${p.stock_quantity === 0 ? 'text-red-700' : low ? 'text-amber-800' : 'text-slate-600'}`}>
-          {p.stock_quantity === 0 ? 'Out of stock' : low ? 'Low stock' : 'In stock'}
+        <p className={`mb-1.5 text-sm font-semibold ${low && p.stock_quantity <= 0 ? 'text-red-700' : low ? 'text-amber-800' : 'text-slate-600'}`}>
+          {p.unlimited_stock ? 'Unlimited stock' : p.stock_quantity <= 0 ? 'Out of stock' : low ? 'Low stock' : 'In stock'}
         </p>
-        <StockField key={p.stock_quantity} product={p} />
+        {!p.unlimited_stock && <StockField key={p.stock_quantity} product={p} />}
         <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3">
           <Switch
             on={p.is_active} busy={busy} label="On website" about={p.name}
@@ -222,7 +279,7 @@ export function ProductBrowser({ products }: { products: DbProduct[] }) {
 
   const tabs = {
     all: { label: 'All', list: products },
-    low: { label: 'Needs restocking', list: products.filter((p) => p.is_active && p.stock_quantity < LOW) },
+    low: { label: 'Needs restocking', list: products.filter((p) => p.is_active && !p.unlimited_stock && p.stock_quantity < LOW) },
     hidden: { label: 'Hidden', list: products.filter((p) => !p.is_active) },
   };
   const q = search.trim().toLowerCase();
