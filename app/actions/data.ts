@@ -65,7 +65,7 @@ async function updateRow(db: SupabaseClient, table: string, id: string, values: 
 const PRODUCT_FIELDS = [
   'id', 'name', 'urdu_name', 'tagline', 'description', 'price', 'original_price',
   'stock_quantity', 'image', 'card_bg', 'accent_color', 'benefits', 'ingredients',
-  'how_to_use', 'is_active', 'category',
+  'how_to_use', 'care', 'is_active', 'category',
 ] as const;
 
 export async function listProducts() {

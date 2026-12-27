@@ -7,7 +7,7 @@ const jakarta = Plus_Jakarta_Sans({ subsets: ['latin'], variable: '--font-jakart
 const nastaliq = Noto_Nastaliq_Urdu({ weight: '400', subsets: ['arabic'], variable: '--font-nastaliq', preload: false });
 
 export const metadata: Metadata = {
-  title: 'Tibb e Desi admin',
+  title: 'Tibb-e-Desi admin',
   robots: { index: false, follow: false },
 };
 

@@ -1,5 +1,5 @@
 -- ==============================================================================
--- TIBB E DESI (DAWAKHANA) - COMPLETE SUPABASE DATABASE SETUP & DATA MIGRATION
+-- TIBB-E-DESI (DAWAKHANA) - COMPLETE SUPABASE DATABASE SETUP
 -- ==============================================================================
 
 -- 1. EXTENSIONS
@@ -252,208 +252,7 @@ CREATE POLICY "Service role has full access to order items"
     WITH CHECK (true);
 
 -- ==============================================================================
--- 8. DATA TRANSFER: PRODUCTS (ONLY IF MISSING)
--- ==============================================================================
-INSERT INTO public.products (
-    id,
-    name,
-    urdu_name,
-    tagline,
-    description,
-    benefits,
-    ingredients,
-    how_to_use,
-    price,
-    original_price,
-    image,
-    card_bg,
-    accent_color,
-    stock_quantity,
-    is_active
-) VALUES 
-(
-    'jigar-gold',
-    'Jigar Gold',
-    'جگر گولڈ',
-    'Liver Detox & Digestive Wellness',
-    'A powerful Ayurvedic liver support formula made with Kutki, Bhumiamalaki and pure Haldi. Cleanses the liver, improves digestion, and restores natural energy from within.',
-    '["Deep liver cleansing & detox", "Improves digestion & reduces bloating", "Boosts natural energy levels", "Supports healthy bile production", "Protects liver from daily toxins"]'::jsonb,
-    '["Kutki", "Bhumiamalaki", "Pure Haldi (Turmeric)", "Punarnava", "Makoy"]'::jsonb,
-    'Take 2 drops in warm water every morning on an empty stomach. Continue for 30 days for best results.',
-    999,
-    1499,
-    '/images/jigar_gold.jpg',
-    '#E8F5E9',
-    '#2E7D32',
-    150,
-    true
-),
-(
-    'mard-e-kamil',
-    'Mard e Kamil',
-    'مرد کامل',
-    'Men''s Vitality & Sexual Wellness',
-    'A royal Ayurvedic formula trusted for generations. Ashwagandha, pure Shilajit and Safed Musli work together to restore mardana taqat, boost stamina, and bring back real confidence.',
-    '["Long-lasting strength & stamina", "Improves hardness & performance", "Reduces stress & mental fatigue", "Boosts testosterone naturally", "Improves overall vitality & mood"]'::jsonb,
-    '["Ashwagandha Root Extract", "Pure Himalayan Shilajit", "Safed Musli", "Kesar (Saffron)", "Akarkara"]'::jsonb,
-    'Take 2 capsules with warm milk at bedtime. Use consistently for 60 days for best results.',
-    1599,
-    2299,
-    '/images/mard_e_kamil.jpg',
-    '#FFF3E0',
-    '#E65100',
-    120,
-    true
-),
-(
-    'madhumehari',
-    'Madhumehari',
-    'مدھومیہاری',
-    'Blood Sugar Support Formula',
-    'An authentic Ayurvedic blend to naturally support healthy blood sugar levels. Karela, Methi and Jamun seed powder work synergistically for balanced glucose management.',
-    '["Supports healthy blood sugar levels", "Reduces sugar cravings naturally", "Improves insulin sensitivity", "Supports weight management", "Boosts energy without sugar spikes"]'::jsonb,
-    '["Karela (Bitter Gourd) Extract", "Methi Dana (Fenugreek)", "Jamun Seed Powder", "Gudmar", "Vijaysar"]'::jsonb,
-    'Take 1 capsule twice daily before meals with water. Complement with a balanced diet.',
-    1199,
-    1799,
-    '',
-    '#E3F2FD',
-    '#1565C0',
-    200,
-    true
-),
-(
-    'nari-amrit',
-    'Nari Amrit',
-    'ناری امرت',
-    'Women''s Hormonal & Reproductive Health',
-    'Complete Ayurvedic tonic formulated for women. Enriched with Shatavari, Ashoka and Lodhra to regulate cycles, relieve cramps, and support hormonal balance.',
-    '["Balances hormonal fluctuations", "Regulates menstrual cycles", "Relieves cramps & PMS discomfort", "Nourishes skin & hair health", "Enhances stamina & daily vitality"]'::jsonb,
-    '["Shatavari", "Ashoka Bark", "Lodhra", "Dashamool", "Ghritkumari (Aloe Vera)"]'::jsonb,
-    'Take 2 teaspoons (10ml) twice daily with equal quantity of water after meals.',
-    899,
-    1299,
-    '/images/nari_amrit.jpg',
-    '#FCE4EC',
-    '#C2185B',
-    100,
-    true
-),
-(
-    'shahi-josh',
-    'Shahi Josh',
-    'شاہی جوش',
-    'Royal Stamina & Energy Booster',
-    'A legendary Mughlai herbal formula infused with Gold Bhasma, Salab Misri, and Kesar for supreme physical vigor, endurance, and performance.',
-    '["Extreme physical stamina & endurance", "Rapid recovery from fatigue", "Enhanced vigor and drive", "Supports muscle tone & strength", "Pure herbal formulation"]'::jsonb,
-    '["Swarna Bhasma (Gold Bhasma)", "Salab Misri", "Kesar (Pure Saffron)", "Gokshura", "Kaunch Beej"]'::jsonb,
-    'Take 1 capsule every night with sweetened warm milk.',
-    1899,
-    2799,
-    '/images/shahi_josh.jpg',
-    '#FFF8E1',
-    '#F57F17',
-    80,
-    true
-),
-(
-    'ojas-churna',
-    'Ojas Churna',
-    'اوجس چورن',
-    'Immunity & Deep Rejuvenation',
-    'A fine Rasayana powder crafted with Amla, Giloy, and Tulsi to build Ojas (vital life force), strengthen the immune system, and promote longevity.',
-    '["Builds inner vitality (Ojas)", "Strengthens immunity against seasonal illnesses", "Promotes cellular longevity", "Aids digestion and nutrient absorption", "Reduces oxidative stress"]'::jsonb,
-    '["Amalaki (Indian Gooseberry)", "Guduchi (Giloy)", "Tulsi Extract", "Yashtimadhu (Licorice)", "Pippali"]'::jsonb,
-    'Take 1 teaspoon (3g) with warm water or honey twice daily.',
-    699,
-    999,
-    '/images/ojas_churna.jpg',
-    '#E0F2F1',
-    '#00796B',
-    150,
-    true
-),
-(
-    'mardana-taqat',
-    'Mardana Taqat Prash',
-    'مردانہ طاقت',
-    'Traditional Herbal Vitality Paste',
-    'Time-tested Unani and Ayurvedic prash enriched with dried fruits, herbs, and natural extracts for holistic male vitality and sustained power.',
-    '["Traditional Unani herbal power formula", "Improves blood circulation and nerve strength", "Enhances stamina and vigor", "Combats weakness and lethargy", "Natural aphrodisiac blend"]'::jsonb,
-    '["Pure Shilajit", "Majeeth", "Maghz Badam (Almond Extract)", "Maghz Akhrot (Walnut Extract)", "Zafran"]'::jsonb,
-    'Take 1 spoonful (5g) every night with 250ml warm milk.',
-    1499,
-    2199,
-    '/images/mardana_taqat.jpg',
-    '#FBE9E7',
-    '#D84315',
-    90,
-    true
-)
-ON CONFLICT (id) DO NOTHING;
-
--- ==============================================================================
--- 9. DATA TRANSFER: JOURNAL POSTS (ONLY IF MISSING)
--- ==============================================================================
-INSERT INTO public.journal_posts (
-    slug,
-    title,
-    tag,
-    excerpt,
-    content,
-    image,
-    bg_color,
-    published_date,
-    is_published
-) VALUES 
-(
-    'jigar-ki-safai-kyon-zaruri-hai',
-    'Jigar ki safai kyon zaruri hai? Kutki aur Haldi ka raaz',
-    'Liver Health',
-    'Discover why liver detoxification is the foundation of Ayurvedic health. Learn how ancient herbs like Kutki and Haldi work together to restore energy levels and digestion naturally.',
-    'Ayurveda considers the liver (Yakrit) as the primary seat of fire and metabolism (Pitta dosha). When daily toxins accumulate, it leads to fatigue, bloating, and dull skin. Classical herbs like Kutki and Haldi flush out accumulated impurities, tone bile secretion, and revitalize your digestive system.',
-    '/images/jigar_gold.jpg',
-    '#E8F5E9',
-    'Aug 20, 2025',
-    true
-),
-(
-    'mardana-taqat-ashwagandha-vs-shilajit',
-    'Mardana taqat: Ashwagandha vs Shilajit — kaunsa behtar hai?',
-    'Men''s Wellness',
-    'Both Ashwagandha and Shilajit are legendary in Ayurveda, but which one should you choose for vitality? A deep dive into their distinct benefits and why combining them works best.',
-    'Ashwagandha is a renowned adaptogen that calms mental stress and cortisol while fueling physical stamina. Shilajit, harvested from the high Himalayas, supplies 84+ ionic trace minerals and fulvic acid for ATP cellular energy. When taken in synergy, they provide comprehensive male rejuvenation.',
-    '/images/mard_e_kamil.jpg',
-    '#FFF3E0',
-    'Jul 15, 2025',
-    true
-),
-(
-    'blood-sugar-control-karela-methi',
-    'Blood sugar control karein — Karela aur Methi ka sahi tarika',
-    'Sugar Management',
-    'Managing blood sugar spikes doesn''t have to be complicated. Learn the traditional methods of preparing and consuming Karela and Methi for optimal glucose balance.',
-    'Karela contains natural compounds that act like insulin in facilitating cellular glucose uptake. Methi dana provides concentrated soluble mucilaginous fiber that moderates carbohydrate breakdown. This dual action helps keep blood sugar steady throughout the day.',
-    '',
-    '#E3F2FD',
-    'Jun 10, 2025',
-    true
-),
-(
-    'ayurvedic-supplements-kab-lene-chahiye',
-    'Ayurvedic supplements kab lene chahiye? Subah ya raat?',
-    'Ayurveda Basics',
-    'Timing is everything in Ayurveda. From liver detox on an empty stomach to calming herbs before bed, here is your definitive guide to supplement timing.',
-    'In Ayurvedic pharmacology (Bhaishajya Kalpana), timing (Kaala) dramatically affects efficacy. Cleansing drops like Jigar Gold yield maximum results when consumed on an empty stomach in the morning. Rejuvenating vitality capsules should be consumed with warm milk before sleep for deep nighttime assimilation.',
-    '/images/jigar_gold.jpg',
-    '#F5F5F5',
-    'May 22, 2025',
-    true
-)
-ON CONFLICT (slug) DO NOTHING;
-
--- ==============================================================================
--- 10. STORE & CRM: SETTINGS, CUSTOMERS, COUPONS, ORDER HANDLING
+-- 8. STORE & CRM: SETTINGS, CUSTOMERS, COUPONS, ORDER HANDLING
 -- The whole file is safe to run again: it only adds what is missing.
 -- ==============================================================================
 
@@ -462,22 +261,61 @@ ON CONFLICT (slug) DO NOTHING;
 ALTER VIEW public.products_view SET (security_invoker = true);
 
 ALTER TABLE public.products ADD COLUMN IF NOT EXISTS category TEXT;
-UPDATE public.products AS p SET category = c.category
-FROM (VALUES
-    ('jigar-gold', 'Liver & Gut'),
-    ('mard-e-kamil', 'Men''s Health'),
-    ('madhumehari', 'Blood Sugar'),
-    ('nari-amrit', 'Women''s Health'),
-    ('shahi-josh', 'Men''s Health'),
-    ('ojas-churna', 'Immunity & Detox'),
-    ('mardana-taqat', 'Men''s Health')
-) AS c(id, category)
-WHERE p.id = c.id AND p.category IS NULL;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS care TEXT;
+ALTER TABLE public.products ADD COLUMN IF NOT EXISTS video TEXT;
 
--- This file was a copy of the Nari Amrit photo, so Madhumehari showed the
--- wrong bottle. Upload the real photo in the admin panel.
-UPDATE public.products SET image = '' WHERE image = '/images/madhumehari.jpg';
-UPDATE public.journal_posts SET image = '' WHERE image = '/images/madhumehari.jpg';
+-- The products. They start hidden with no stock: fill in what is missing, enter
+-- the real stock and switch them on in the admin panel.
+INSERT INTO public.products (
+    id, name, urdu_name, tagline, description, ingredients, how_to_use, care,
+    price, original_price, image, video, category, stock_quantity, is_active, created_at
+) VALUES
+(
+    'hair-oil',
+    'Hair Oil',
+    'روغنِ گیسو',
+    'For hair fall care',
+    'A daily-care oil for the scalp and roots, in a pump bottle that puts the oil where you need it. Massage it in with your fingertips along the parting.',
+    '[]'::jsonb,
+    'Comb your hair to remove knots. Apply the oil to the scalp along the parting, from front to back. Massage the roots gently with your fingertips.',
+    'For external use only. Test on a small patch of skin first, and stop if it burns or itches. Keep it away from your eyes, and rinse with water if it gets in. Store in a cool, dark place, out of reach of children.',
+    499, 499,
+    '/images/hair_oil.jpg',
+    '/images/hair_oil.mp4',
+    'Hair Care',
+    0, false, now() + interval '0 seconds'
+),
+(
+    'brain-king',
+    'Brain King',
+    'برین کنگ',
+    'Herbs, nuts and honey, 200 g',
+    'Ten ingredients in one jar: brahmi, shankhpushpi, mandukaparni and ashwagandha with walnut, almond, saunf, mulethi, elaichi and honey. The weight of each one is listed below.',
+    '["Honey (44 g)", "Walnut (32 g)", "Almond (28 g)", "Brahmi (24 g)", "Shankhpushpi (20 g)", "Mandukaparni (16 g)", "Ashwagandha (12 g)", "Saunf (12 g)", "Mulethi (8 g)", "Elaichi (4 g)"]'::jsonb,
+    '',
+    'Contains almonds and walnuts: do not use it if you are allergic to nuts. Contains honey: never give it to a baby under 1 year. Ask a doctor before giving it to children, or if you are pregnant, breastfeeding, unwell or taking any medicine. Do not stop a medicine your doctor has prescribed. Store in a cool, dry place with the lid closed.',
+    350, 350,
+    '/images/brain_king.jpg',
+    NULL,
+    'Herbal Powders',
+    0, false, now() + interval '1 seconds'
+),
+(
+    'tooth-cleaner',
+    'Tooth Cleaner',
+    'دانتوں کی صفائی',
+    'For paan, gutka and cigarette stains, 10 ml',
+    'A pocket-size spray for cleaning paan, gutka and cigarette stains from teeth. 10 ml.',
+    '[]'::jsonb,
+    '',
+    'Do not swallow. Keep it away from your eyes. Do not use it on broken teeth or sore gums. Stop if your teeth or gums hurt, and see a dentist. Not for children. Store in a cool, dark place.',
+    100, 100,
+    '/images/tooth_cleaner.jpg',
+    NULL,
+    'Teeth',
+    0, false, now() + interval '2 seconds'
+)
+ON CONFLICT (id) DO NOTHING;
 
 ALTER TABLE public.contact_messages ADD COLUMN IF NOT EXISTS phone TEXT;
 ALTER TABLE public.contact_messages ALTER COLUMN email DROP NOT NULL;

@@ -11,7 +11,7 @@ import { formatDate, formatDateTime, rupees, whatsappLink } from '@/lib/format';
 import type { Order, OrderEvent } from '@/lib/types';
 
 function customerMessage(o: Order) {
-  const start = `Hello ${o.customer_name}, this is Tibb e Desi about your order ${o.order_number}.`;
+  const start = `Hello ${o.customer_name}, this is Tibb-e-Desi about your order ${o.order_number}.`;
   if (o.order_status === 'shipped') {
     const tracking = o.tracking_number ? ` ${o.courier ?? 'Courier'} tracking number: ${o.tracking_number}.` : '';
     return `${start} It is on the way.${tracking} Please keep ${rupees(o.total_amount)} in cash ready.`;
@@ -72,7 +72,7 @@ function PackingSlip({ order: o }: { order: Order }) {
       <div className="flex items-center gap-4 border-b-2 border-black pb-4">
         <LogoMark className="h-16 w-auto" ink="white" />
         <div>
-          <p className="text-3xl font-bold tracking-tight">Tibb e Desi</p>
+          <p className="text-3xl font-bold tracking-tight">Tibb-e-Desi</p>
           <p>Order {o.order_number}, {formatDate(o.created_at)}</p>
         </div>
       </div>

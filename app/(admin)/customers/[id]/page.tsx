@@ -51,7 +51,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
             </div>
           </div>
           <div className="flex gap-2">
-            <a href={whatsappLink(c.phone, `Hello ${c.name}, this is Tibb e Desi.`)} target="_blank" rel="noopener noreferrer" className="btn-haldi">WhatsApp</a>
+            <a href={whatsappLink(c.phone, `Hello ${c.name}, this is Tibb-e-Desi.`)} target="_blank" rel="noopener noreferrer" className="btn-haldi">WhatsApp</a>
             <a href={`tel:+91${c.phone}`} className="btn min-h-12"><Phone className="size-4" /> Call</a>
           </div>
         </div>

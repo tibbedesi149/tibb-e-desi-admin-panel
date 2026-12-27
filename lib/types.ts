@@ -7,6 +7,10 @@ export interface DbProduct {
   benefits: string[] | null;
   ingredients: string[] | null;
   how_to_use: string | null;
+  /** Safety advice shown on the product page */
+  care: string | null;
+  /** Address of the short film, set in the database */
+  video: string | null;
   price: number;
   original_price: number;
   category: string | null;

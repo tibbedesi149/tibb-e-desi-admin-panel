@@ -70,7 +70,7 @@ export function AdminSidebar({ site, counts }: { site: string | null; counts: Re
         <div className="flex h-16 shrink-0 items-center justify-between px-5 lg:h-24">
           <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-3">
             <LogoMark className="h-10 w-auto text-haldi lg:h-12" />
-            <span className="text-xl font-bold tracking-tight [word-spacing:0.12em]">Tibb e Desi</span>
+            <span className="text-xl font-bold tracking-tight [word-spacing:0.12em]">Tibb-e-Desi</span>
           </Link>
           <div className="lg:hidden"><ThemeButton /></div>
         </div>

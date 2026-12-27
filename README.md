@@ -1,6 +1,6 @@
-# Tibb e Desi admin panel
+# Tibb-e-Desi admin panel
 
-The back office for the Tibb e Desi website: orders, customers, stock and content.
+The back office for the Tibb-e-Desi website: orders, customers, stock and content.
 Built with Next.js, Tailwind CSS and Supabase.
 
 ## Set up

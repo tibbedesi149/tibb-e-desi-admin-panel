@@ -12,7 +12,7 @@ export default function LoginPage() {
       <form action={action} className="w-full max-w-sm space-y-5 panel p-8">
         <div>
           <LogoMark className="mb-4 h-20 w-auto text-haldi" />
-          <h1 className="text-3xl">Tibb e Desi</h1>
+          <h1 className="text-3xl">Tibb-e-Desi</h1>
           <p className="text-slate-500">Sign in to manage the shop</p>
         </div>
         <div>

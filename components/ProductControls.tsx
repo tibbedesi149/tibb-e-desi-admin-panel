@@ -27,7 +27,7 @@ function ProductForm({ product: p, onClose }: { product?: DbProduct; onClose: ()
           const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
           const values: Partial<DbProduct> = {
             name: f.name.trim(), urdu_name: f.urdu_name.trim(), tagline: f.tagline.trim(),
-            description: f.description.trim(), how_to_use: f.how_to_use.trim(), category: f.category,
+            description: f.description.trim(), how_to_use: f.how_to_use.trim(), care: f.care.trim(), category: f.category,
             price: Number(f.price), original_price: Number(f.original_price || f.price),
             stock_quantity: Number(f.stock_quantity), benefits: lines(f.benefits),
             ingredients: lines(f.ingredients), image, is_active: f.is_active === 'on',
@@ -57,7 +57,7 @@ function ProductForm({ product: p, onClose }: { product?: DbProduct; onClose: ()
             <label htmlFor="p-category" className="label">Category</label>
             <select id="p-category" name="category" required defaultValue={p?.category ?? ''} className="field">
               <option value="" disabled>Choose</option>
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+              {[...new Set([...CATEGORIES, ...(p?.category ? [p.category] : [])])].map((c) => <option key={c}>{c}</option>)}
             </select>
           </div>
         </div>
@@ -81,7 +81,7 @@ function ProductForm({ product: p, onClose }: { product?: DbProduct; onClose: ()
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="p-ingredients" className="label">Herbs, one per line</label>
+            <label htmlFor="p-ingredients" className="label">Ingredients, one per line</label>
             <textarea id="p-ingredients" name="ingredients" rows={5} defaultValue={p?.ingredients?.join('\n')} className="field" />
           </div>
           <div>
@@ -90,8 +90,12 @@ function ProductForm({ product: p, onClose }: { product?: DbProduct; onClose: ()
           </div>
         </div>
         <div>
-          <label htmlFor="p-use" className="label">How to take it</label>
+          <label htmlFor="p-use" className="label">How to use it</label>
           <textarea id="p-use" name="how_to_use" rows={2} defaultValue={p?.how_to_use ?? ''} className="field" />
+        </div>
+        <div>
+          <label htmlFor="p-care" className="label">Safety advice (allergies, children, storage)</label>
+          <textarea id="p-care" name="care" rows={4} defaultValue={p?.care ?? ''} className="field" />
         </div>
         <label className="flex items-center gap-2">
           <input type="checkbox" name="is_active" defaultChecked={p?.is_active ?? true} className="size-5 accent-emerald-600" />

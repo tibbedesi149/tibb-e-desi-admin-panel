@@ -13,8 +13,8 @@ export function MessageCard({ message: m }: { message: ContactMessage }) {
   const router = useRouter();
   const { run, busy, error } = useAction();
   const answered = m.status === 'replied';
-  const greeting = `Hello ${m.name}, this is Tibb e Desi. Thank you for your message.`;
-  const mail = m.email && `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Tibb e Desi')}`;
+  const greeting = `Hello ${m.name}, this is Tibb-e-Desi. Thank you for your message.`;
+  const mail = m.email && `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Tibb-e-Desi')}`;
 
   return (
     <article className="card flex flex-col p-5 md:p-6">
