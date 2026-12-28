@@ -4,7 +4,7 @@ import { NextStep } from '@/components/NextStep';
 import { AdminHeader } from '@/components/layout/AdminHeader';
 import { Empty, ErrorNotice, ListFilter, Pager, StatusBadge } from '@/components/ui/parts';
 import { getOrders, PAGE_SIZE } from '@/lib/data';
-import { ago, itemList, rupees } from '@/lib/format';
+import { ago, itemList, paymentLabel, rupees } from '@/lib/format';
 
 type Props = { searchParams: Promise<{ status?: string; q?: string; page?: string }> };
 
@@ -14,6 +14,7 @@ const EMPTY: Record<string, string> = {
   shipped: 'No parcels are on the way.',
   cash: 'All the cash for delivered orders has been received.',
   delivered: 'No delivered orders yet.',
+  awaiting_payment: 'Nobody is in the middle of paying online.',
   cancelled: 'No cancelled orders.',
 };
 
@@ -48,6 +49,10 @@ export default async function OrdersPage({ searchParams }: Props) {
             { value: 'shipped', label: 'On the way', count: counts.shipped },
             { value: 'cash', label: 'Cash due', count: counts.cash, alert: true },
             { value: 'delivered', label: 'Delivered', count: counts.delivered },
+            // Only there while somebody has not finished paying online.
+            ...(counts.awaiting_payment || tab === 'awaiting_payment'
+              ? [{ value: 'awaiting_payment', label: 'Not paid yet', count: counts.awaiting_payment }]
+              : []),
             { value: 'cancelled', label: 'Cancelled', count: counts.cancelled },
           ]}
         />
@@ -70,9 +75,9 @@ export default async function OrdersPage({ searchParams }: Props) {
                   </div>
                   <div className="text-right xl:order-3">
                     <p className="text-lg font-bold tabular-nums">{rupees(o.total_amount)}</p>
-                    {o.order_status !== 'cancelled' && (
+                    {!['cancelled', 'awaiting_payment'].includes(o.order_status) && (
                       <p className={o.payment_status === 'paid' ? 'text-emerald-700' : 'text-slate-500'}>
-                        {o.payment_status === 'paid' ? 'Received' : 'Cash due'}
+                        {paymentLabel(o)}
                       </p>
                     )}
                   </div>

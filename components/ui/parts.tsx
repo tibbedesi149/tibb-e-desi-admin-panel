@@ -1,9 +1,10 @@
 import Form from 'next/form';
 import Link from 'next/link';
 import { TabLink } from '@/components/ui/TabLink';
-import { AlertTriangle, Ban, CheckCircle2, Clock, Search, Truck } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, Clock, Hourglass, Search, Truck } from 'lucide-react';
 
 const STATUS = {
+  awaiting_payment: { icon: Hourglass, label: 'Not paid yet', className: 'bg-slate-200 text-slate-800' },
   processing: { icon: Clock, label: 'To pack', className: 'bg-amber-100 text-amber-900' },
   shipped: { icon: Truck, label: 'On the way', className: 'bg-sky-100 text-sky-900' },
   delivered: { icon: CheckCircle2, label: 'Delivered', className: 'bg-emerald-100 text-emerald-800' },

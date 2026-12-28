@@ -1,4 +1,4 @@
-import type { Coupon } from '@/lib/types';
+import type { Coupon, Order } from '@/lib/types';
 
 export const rupees = (amount: number | string) => `₹${Number(amount).toLocaleString('en-IN')}`;
 
@@ -64,4 +64,11 @@ export function couponState(c: Coupon): 'on' | 'off' | 'expired' | 'used' {
   if (c.expires_on && c.expires_on < today()) return 'expired';
   if (c.max_uses && c.used_count >= c.max_uses) return 'used';
   return c.is_active ? 'on' : 'off';
+}
+
+export function paymentLabel(o: Order) {
+  if (o.payment_method === 'ONLINE TEST') return 'Test payment';
+  if (o.payment_status === 'refunded') return 'Refunded';
+  if (o.payment_status !== 'paid') return 'Cash due';
+  return o.razorpay_payment_id ? 'Paid online' : 'Received';
 }

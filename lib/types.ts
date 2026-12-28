@@ -62,9 +62,13 @@ export interface Order {
   courier: string | null;
   tracking_number: string | null;
   total_amount: number;
-  payment_method: string;
-  payment_status: 'pending' | 'paid' | 'failed';
-  order_status: 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  payment_method: 'COD' | 'ONLINE' | 'ONLINE TEST';
+  payment_status: 'pending' | 'paid' | 'refunded';
+  razorpay_payment_id: string | null;
+  shadowfax_awb: string | null;
+  shadowfax_attempt: number;
+  courier_status: string | null;
+  order_status: 'awaiting_payment' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   notes: string | null;
   created_at: string;
   order_items?: OrderItem[];
@@ -161,6 +165,7 @@ export interface DashboardStats {
   sales_30d: number;
   cash_to_collect: number;
   cash_collected: number;
+  paid_online: number;
   by_status: Partial<Record<Order['order_status'], number>>;
   daily: { day: string; sales: number; orders: number }[];
   top_products: { name: string; quantity: number; sales: number }[];

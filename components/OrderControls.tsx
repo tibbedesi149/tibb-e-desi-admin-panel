@@ -39,7 +39,7 @@ const shipment = (form: HTMLFormElement) => {
 /** What to do with this order now. Sits on the tinted panel. */
 export function OrderNextStep({ order: o }: { order: Order }) {
   const { run, busy, error } = useAction();
-  const panel = 'mt-8 border-t border-slate-200 pt-6';
+  const panel = o.order_status === 'awaiting_payment' ? '' : 'mt-8 border-t border-slate-200 pt-6';
   let content;
 
   if (o.order_status === 'cancelled') {
@@ -50,6 +50,16 @@ export function OrderNextStep({ order: o }: { order: Order }) {
           <p className="text-slate-500">Its items went back into stock.</p>
         </div>
         <button type="button" disabled={busy} onClick={() => run(() => updateOrderStatus(o.id, 'processing'))} className="btn-haldi">Reopen order</button>
+      </div>
+    );
+  } else if (o.order_status === 'awaiting_payment') {
+    content = (
+      <div>
+        <h2 className="text-xl font-bold">Do not send this yet. It is not paid.</h2>
+        <p className="text-slate-500">
+          The customer chose online payment and has not finished. It moves to “To pack” by itself when the money arrives,
+          and is cancelled after two hours if it does not.
+        </p>
       </div>
     );
   } else if (o.order_status === 'processing') {
@@ -81,7 +91,7 @@ export function OrderNextStep({ order: o }: { order: Order }) {
         <div>
           <h2 className="text-xl font-bold">Next: wait for delivery</h2>
           <p className="text-slate-500">
-            {[o.courier, o.tracking_number].filter(Boolean).join(', ') || 'No courier or tracking number saved yet.'}
+            {[o.courier, o.tracking_number, o.courier_status].filter(Boolean).join(', ') || 'No courier or tracking number saved yet.'}
           </p>
         </div>
         <button type="button" disabled={busy} onClick={() => run(() => updateOrderStatus(o.id, 'delivered'))} className="btn-haldi">
@@ -89,7 +99,7 @@ export function OrderNextStep({ order: o }: { order: Order }) {
         </button>
       </div>
     );
-  } else if (o.payment_status !== 'paid') {
+  } else if (o.payment_status === 'pending') {
     content = (
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -102,7 +112,7 @@ export function OrderNextStep({ order: o }: { order: Order }) {
       </div>
     );
   } else {
-    content = <h2 className="text-xl font-bold">All done. Delivered and paid.</h2>;
+    content = <h2 className="text-xl font-bold">{o.payment_status === 'refunded' ? 'Delivered, then refunded.' : 'All done. Delivered and paid.'}</h2>;
   }
 
   return (
@@ -123,7 +133,7 @@ export function OrderCorrections({ order: o }: { order: Order }) {
     <section aria-labelledby="fix" className="card space-y-4 p-5 md:p-6">
       <h2 id="fix" className="text-xl font-bold">Change something</h2>
       <ActionError message={error} />
-      {o.order_status !== 'processing' && (
+      {!['processing', 'awaiting_payment'].includes(o.order_status) && !o.shadowfax_awb && (
         <form
           key={`${o.courier}|${o.tracking_number}`}
           onSubmit={(e) => {
@@ -144,7 +154,8 @@ export function OrderCorrections({ order: o }: { order: Order }) {
         {o.order_status === 'delivered' && (
           <button type="button" disabled={busy} onClick={() => run(() => updateOrderStatus(o.id, 'shipped'))} className="btn">Not delivered yet</button>
         )}
-        {(paid || o.order_status !== 'delivered') && (
+        {/* Money from Razorpay is recorded by Razorpay, not by hand. */}
+        {!o.razorpay_payment_id && o.order_status !== 'awaiting_payment' && (paid || o.order_status !== 'delivered') && (
           <button type="button" disabled={busy} onClick={() => run(() => updatePaymentStatus(o.id, paid ? 'pending' : 'paid'))} className="btn">
             {paid ? 'Cash not received' : 'Already paid'}
           </button>
@@ -152,7 +163,11 @@ export function OrderCorrections({ order: o }: { order: Order }) {
         <button
           type="button"
           disabled={busy}
-          onClick={() => confirm('Cancel this order? Its items go back into stock.') && run(() => updateOrderStatus(o.id, 'cancelled'))}
+          onClick={() => confirm(
+            o.razorpay_payment_id && paid
+              ? `Cancel this order? Its items go back into stock. You must then refund ${rupees(o.total_amount)} in Razorpay.`
+              : 'Cancel this order? Its items go back into stock.',
+          ) && run(() => updateOrderStatus(o.id, 'cancelled'))}
           className="btn-danger"
         >
           Cancel order

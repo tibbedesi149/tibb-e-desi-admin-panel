@@ -167,6 +167,12 @@ async function logEvent(db: SupabaseClient, orderId: string, event: string) {
 export async function updateOrderStatus(id: string, status: string) {
   return asAdmin(async (db) => {
     assertOneOf(status, ['processing', 'shipped', 'delivered', 'cancelled']);
+    if (status === 'cancelled') {
+      const { data, error } = await db.from('orders').select('order_status, shadowfax_awb').eq('id', id).single();
+      if (error) throw error;
+      // Otherwise the courier would still come for it.
+      if (data.shadowfax_awb && data.order_status === 'processing') throw new Error('Cancel the Shadowfax pickup first');
+    }
     // The database function also returns stock when an order is cancelled.
     const { error } = await db.rpc('set_order_status', { p_order_id: id, p_status: status });
     if (error) throw error;

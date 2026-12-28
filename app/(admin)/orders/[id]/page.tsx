@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Check, MessageSquareQuote, Phone } from 'lucide-react';
 import { LogoMark } from '@/components/Logo';
+import { Shadowfax } from '@/components/Shadowfax';
 import { OrderCorrections, OrderNextStep, PrintButton } from '@/components/OrderControls';
 import { AdminHeader } from '@/components/layout/AdminHeader';
 import { Avatar, ErrorNotice } from '@/components/ui/parts';
 import { Photo } from '@/components/ui/Photo';
 import { getOrder } from '@/lib/data';
+import { shadowfaxLive, shadowfaxReady } from '@/lib/shadowfax';
 import { formatDate, formatDateTime, rupees, whatsappLink } from '@/lib/format';
 import type { Order, OrderEvent } from '@/lib/types';
 
@@ -14,10 +16,14 @@ function customerMessage(o: Order) {
   const start = `Hello ${o.customer_name}, this is Tibb-e-Desi about your order ${o.order_number}.`;
   if (o.order_status === 'shipped') {
     const tracking = o.tracking_number ? ` ${o.courier ?? 'Courier'} tracking number: ${o.tracking_number}.` : '';
-    return `${start} It is on the way.${tracking} Please keep ${rupees(o.total_amount)} in cash ready.`;
+    return `${start} It is on the way.${tracking}${o.payment_status === 'pending' ? ` Please keep ${rupees(o.total_amount)} in cash ready.` : ''}`;
   }
   if (o.order_status === 'delivered') return `${start} It has been delivered. Do you have any questions about how to take it?`;
   if (o.order_status === 'cancelled') return `${start} It has been cancelled.`;
+  if (o.order_status === 'awaiting_payment') {
+    return `${start} Your online payment of ${rupees(o.total_amount)} was not finished. Can we help? You can also choose cash on delivery.`;
+  }
+  if (o.payment_status === 'paid') return `${start} We received your payment of ${rupees(o.total_amount)} and are packing it now.`;
   return `${start} The total is ${rupees(o.total_amount)}, to pay in cash on delivery. Please reply YES to confirm.`;
 }
 
@@ -25,11 +31,17 @@ function Progress({ order: o, events }: { order: Order; events: OrderEvent[] }) 
   // Events come newest first, so this is the last time each step happened.
   const when = (end: string) => events.find((e) => e.event.endsWith(end))?.created_at;
   const shipped = ['shipped', 'delivered'].includes(o.order_status);
+  const online = Boolean(o.razorpay_payment_id);
+  const paid = {
+    label: online ? 'Paid online' : 'Cash received', done: online || o.payment_status === 'paid',
+    at: online ? events.find((e) => /^(Paid online|Test payment)/.test(e.event))?.created_at : when('marked as received'),
+  };
   const steps = [
     { label: 'Ordered', done: true, at: o.created_at },
+    ...(online ? [paid] : []),
     { label: 'Shipped', done: shipped, at: when('to shipped') },
     { label: 'Delivered', done: o.order_status === 'delivered', at: when('to delivered') },
-    { label: 'Cash received', done: o.payment_status === 'paid', at: when('marked as received') },
+    ...(online ? [] : [paid]),
   ];
   return (
     <ol className="grid grid-cols-4">
@@ -49,6 +61,8 @@ function Progress({ order: o, events }: { order: Order; events: OrderEvent[] }) 
   );
 }
 
+const TOTAL_LABEL: Partial<Record<Order['payment_status'], string>> = { paid: 'Paid', refunded: 'Refunded' };
+
 function Totals({ order: o }: { order: Order }) {
   return (
     <dl className="ml-auto max-w-xs space-y-1.5 tabular-nums">
@@ -60,7 +74,7 @@ function Totals({ order: o }: { order: Order }) {
         <div className="flex justify-between"><dt>Delivery</dt><dd>{Number(o.shipping_fee) ? rupees(o.shipping_fee) : 'Free'}</dd></div>
       )}
       <div className="flex justify-between border-t border-slate-300 pt-2 text-xl font-bold">
-        <dt>{o.payment_status === 'paid' ? 'Paid' : 'Cash to collect'}</dt><dd>{rupees(o.total_amount)}</dd>
+        <dt>{TOTAL_LABEL[o.payment_status] ?? 'Cash to collect'}</dt><dd>{rupees(o.total_amount)}</dd>
       </div>
     </dl>
   );
@@ -76,6 +90,7 @@ function PackingSlip({ order: o }: { order: Order }) {
           <p>Order {o.order_number}, {formatDate(o.created_at)}</p>
         </div>
       </div>
+      {o.payment_method === 'ONLINE TEST' && <p className="mt-4 text-2xl font-bold">TEST ORDER. DO NOT SEND.</p>}
       <p className="mt-6 font-bold">Deliver to</p>
       <address className="text-lg not-italic leading-snug">
         <strong>{o.customer_name}</strong><br />
@@ -110,7 +125,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       </>
     );
   }
-  const { order: o, events, photos } = result.data;
+  const { order: o, events, photos, hasPickup } = result.data;
   if (!o) notFound();
   const items = o.order_items ?? [];
 
@@ -129,8 +144,19 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
           <PrintButton />
         </header>
 
+        {o.payment_method === 'ONLINE TEST' && (
+          <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 font-semibold text-red-800">
+            This is a test payment. No money was received, so do not send anything. Cancel this order when you have finished testing.
+          </p>
+        )}
+        {o.order_status === 'cancelled' && o.payment_status === 'paid' && o.razorpay_payment_id && o.payment_method === 'ONLINE' && (
+          <p role="alert" className="rounded-xl border border-haldi bg-amber-50 p-4 font-semibold text-amber-900">
+            This customer paid {rupees(o.total_amount)} online. Refund payment {o.razorpay_payment_id} in your Razorpay dashboard. It will show here as refunded.
+          </p>
+        )}
+
         <section aria-label="Progress" className="panel p-6 md:p-8">
-          {o.order_status !== 'cancelled' && <Progress order={o} events={events} />}
+          {!['cancelled', 'awaiting_payment'].includes(o.order_status) && <Progress order={o} events={events} />}
           <OrderNextStep order={o} />
         </section>
 
@@ -204,6 +230,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
                 </div>
               )}
             </section>
+            {(shadowfaxReady() || o.shadowfax_awb) && <Shadowfax order={o} live={shadowfaxLive()} hasPickup={hasPickup} />}
             <OrderCorrections order={o} />
           </div>
         </div>

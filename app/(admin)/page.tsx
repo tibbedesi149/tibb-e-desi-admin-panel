@@ -102,7 +102,7 @@ export default async function DashboardPage() {
   const yesterday = s.daily[s.daily.length - 2];
   const cashTotal = Number(s.cash_collected) + Number(s.cash_to_collect);
   const received = cashTotal ? Math.round((Number(s.cash_collected) / cashTotal) * 100) : 0;
-  const orders = Object.values(s.by_status).reduce((sum, n) => sum + n, 0);
+  const orders = Object.values(s.by_status).reduce((sum, n) => sum + n, 0) - (s.by_status.awaiting_payment ?? 0);
   const todo = [
     packCount > 0 && `${plural(packCount, 'order')} to pack`,
     s.unread_messages > 0 && `${plural(s.unread_messages, 'message')} to answer`,
@@ -153,6 +153,7 @@ export default async function DashboardPage() {
           <section aria-label="Sales" className="card p-5 md:p-6"><SalesChart daily={s.daily} /></section>
           <section aria-labelledby="cash" className="card flex flex-col p-5 md:p-6">
             <h2 id="cash" className="text-xl">Cash on delivery</h2>
+            {Number(s.paid_online) > 0 && <p className="text-slate-500">Another {rupees(s.paid_online)} was paid online.</p>}
             <div className="flex flex-1 flex-wrap items-center gap-x-8 gap-y-5 py-5">
               <Ring percent={received} />
               <dl className="space-y-3">

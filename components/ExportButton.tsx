@@ -10,11 +10,11 @@ async function orders() {
   const rows = unwrap(await exportOrders());
   downloadCsv(
     'orders',
-    ['Order', 'Date', 'Customer', 'Phone', 'Email', 'Address', 'City', 'State', 'PIN', 'Subtotal', 'Discount', 'Coupon', 'Delivery', 'Total', 'Payment', 'Status', 'Courier', 'Tracking'],
+    ['Order', 'Date', 'Customer', 'Phone', 'Email', 'Address', 'City', 'State', 'PIN', 'Subtotal', 'Discount', 'Coupon', 'Delivery', 'Total', 'Payment', 'Paid by', 'Razorpay payment', 'Status', 'Courier', 'Tracking'],
     rows.map((o) => [
       o.order_number, formatDate(o.created_at), o.customer_name, o.customer_phone, o.customer_email,
       o.shipping_address, o.city, o.state, o.postal_code, o.subtotal, o.discount_amount, o.coupon_code,
-      o.shipping_fee, o.total_amount, o.payment_status, o.order_status, o.courier, o.tracking_number,
+      o.shipping_fee, o.total_amount, o.payment_status, o.payment_method, o.razorpay_payment_id, o.order_status, o.courier, o.tracking_number,
     ]),
   );
 }

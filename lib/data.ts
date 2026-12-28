@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { asAdmin } from '@/lib/admin-db';
 import { normalizePhone, today } from '@/lib/format';
 import { labelDefaults, type LabelText } from '@/lib/label/fields';
+import type { PickupAddress } from '@/lib/shadowfax';
 import type {
   ContactMessage, Coupon, CustomerNote, CustomerSummary, DashboardStats, DbProduct, Order, OrderEvent, StoreSettings,
 } from '@/lib/types';
@@ -49,16 +50,23 @@ export const getMenuCounts = () =>
 /** The orders behind each tab. "cash" is delivered but not yet paid for. */
 function countOrders(db: SupabaseClient, tab: string) {
   const query = db.from('orders').select('id', { count: 'exact', head: true });
-  if (tab === 'cash') return query.eq('order_status', 'delivered').neq('payment_status', 'paid');
+  if (tab === 'cash') return query.eq('order_status', 'delivered').eq('payment_status', 'pending');
   return tab ? query.eq('order_status', tab) : query;
 }
 
-const ORDER_TABS = ['', 'processing', 'shipped', 'cash', 'delivered', 'cancelled'];
+const ORDER_TABS = ['', 'processing', 'shipped', 'cash', 'delivered', 'awaiting_payment', 'cancelled'];
+
+/** Unpaid online orders give up after two hours. Nothing else runs on a clock, so it happens here. */
+async function releaseUnpaid(db: SupabaseClient) {
+  const { error } = await db.rpc('release_unpaid_orders');
+  if (error) console.error('Could not release unpaid orders:', error);
+}
 
 export const getOrders = (tab: string, q: string, page: number) =>
   asAdmin(async (db) => {
+    await releaseUnpaid(db);
     let query = db.from('orders').select('*, order_items(*)', { count: 'exact' });
-    if (tab === 'cash') query = query.eq('order_status', 'delivered').neq('payment_status', 'paid');
+    if (tab === 'cash') query = query.eq('order_status', 'delivered').eq('payment_status', 'pending');
     else if (tab) query = query.eq('order_status', tab);
     const term = searchTerm(q);
     if (term) {
@@ -83,15 +91,18 @@ export const getOrders = (tab: string, q: string, page: number) =>
 
 export const getOrder = (id: string) =>
   asAdmin(async (db) => {
-    const [order, events, products] = await Promise.all([
+    const [order, events, products, pickup] = await Promise.all([
       db.from('orders').select('*, order_items(*)').eq('id', id).maybeSingle(),
       db.from('order_events').select('*').eq('order_id', id).order('id', { ascending: false }),
       db.from('products').select('id, image'),
+      db.from('pickup_address').select('id').maybeSingle(),
     ]);
     if (order.error) throw order.error;
     if (events.error) throw events.error;
     if (products.error) throw products.error;
+    if (pickup.error) throw pickup.error;
     return {
+      hasPickup: Boolean(pickup.data),
       order: order.data as Order | null,
       events: events.data as OrderEvent[],
       photos: Object.fromEntries(products.data.map((p) => [p.id, p.image])) as Record<string, string | null>,
@@ -164,6 +175,13 @@ export const getStoreSettings = () =>
     const { data, error } = await db.from('store_settings').select('*').eq('id', 1).single();
     if (error) throw error;
     return data as StoreSettings;
+  });
+
+export const getPickupAddress = () =>
+  asAdmin(async (db) => {
+    const { data, error } = await db.from('pickup_address').select('*').eq('id', 1).maybeSingle();
+    if (error) throw error;
+    return data as PickupAddress | null;
   });
 
 /** Every product with its label: the starting text, and what has been changed on it. */

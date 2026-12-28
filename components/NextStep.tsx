@@ -14,7 +14,7 @@ export function NextStep({ order: o }: { order: Order }) {
       ? { label: 'Mark shipped', ask: 'shipped? The customer will see this when they track it.', act: () => updateOrderStatus(o.id, 'shipped') }
       : o.order_status === 'shipped'
         ? { label: 'Mark delivered', ask: 'delivered?', act: () => updateOrderStatus(o.id, 'delivered') }
-        : o.order_status === 'delivered' && o.payment_status !== 'paid'
+        : o.order_status === 'delivered' && o.payment_status === 'pending'
           ? { label: 'Cash received', ask: 'paid?', act: () => updatePaymentStatus(o.id, 'paid') }
           : null;
   if (!step) return null;
