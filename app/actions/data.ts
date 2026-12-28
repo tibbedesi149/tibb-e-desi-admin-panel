@@ -72,6 +72,8 @@ export async function listProducts() {
   return asAdmin(async (db) => (await listAll(db, 'products')) as DbProduct[]);
 }
 
+const NO_PRICE = 'Enter a price before showing this product on the website';
+
 function productValues(input: Partial<DbProduct>) {
   const values = pick(input, PRODUCT_FIELDS) as Partial<DbProduct>;
   if ('id' in values && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(values.id ?? '')) {
@@ -101,6 +103,7 @@ function productValues(input: Partial<DbProduct>) {
     const [first] = values.variants;
     if (first) Object.assign(values, { price: first.price, original_price: first.original_price });
   }
+  if (values.is_active && 'price' in values && !Number(values.price)) throw new Error(NO_PRICE);
   return values;
 }
 
@@ -112,7 +115,16 @@ export async function createProduct(product: Partial<DbProduct>) {
 }
 
 export async function updateProduct(id: string, changes: Partial<DbProduct>) {
-  return asAdmin(async (db) => updateRow(db, 'products', id, productValues(changes)));
+  return asAdmin(async (db) => {
+    const values = productValues(changes);
+    // The "On website" switch sends no price, so look up the saved one.
+    if (values.is_active && !('price' in values)) {
+      const { data, error } = await db.from('products').select('price').eq('id', id).single();
+      if (error) throw error;
+      if (!Number(data.price)) throw new Error(NO_PRICE);
+    }
+    await updateRow(db, 'products', id, values);
+  });
 }
 
 export async function deleteProduct(id: string) {
