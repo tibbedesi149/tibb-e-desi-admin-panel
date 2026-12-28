@@ -26,6 +26,7 @@ Set the same variables on your hosting provider.
 - **Orders**: search, status, cash received, courier and tracking number, printed slip, WhatsApp draft, CSV export. Cancelling an order puts its stock back.
 - **Customers**: added automatically from orders. Notes, tags, follow-up dates and order history.
 - **Messages**: from the contact page, with WhatsApp, call and email replies.
+- **Labels**: fill in each product's label, see it, and download it for printing.
 - **Products and stock**, **Coupons**, **Journal**, **Subscribers**.
 - **Store settings**: phone, WhatsApp, address, hours and delivery fee shown on the website.
 

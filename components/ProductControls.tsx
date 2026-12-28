@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Minus, Plus, Search, Trash2 } from 'lucide-react';
 import { createProduct, deleteProduct, updateProduct } from '@/app/actions/data';
 import { ImageField } from '@/components/ImageField';
@@ -264,7 +265,10 @@ function ProductCard({ product: p, onEdit }: { product: DbProduct; onEdit: () =>
             on={p.is_active} busy={busy} label="On website" about={p.name}
             onClick={() => run(() => updateProduct(p.id, { is_active: !p.is_active }))}
           />
-          <button type="button" onClick={onEdit} className="link min-h-10">Edit<span className="sr-only"> {p.name}</span></button>
+          <span className="flex gap-5">
+            <Link href={`/labels/${p.id}`} className="link inline-flex min-h-10 items-center">Label<span className="sr-only"> of {p.name}</span></Link>
+            <button type="button" onClick={onEdit} className="link min-h-10">Edit<span className="sr-only"> {p.name}</span></button>
+          </span>
         </div>
         <ActionError message={error} />
       </div>

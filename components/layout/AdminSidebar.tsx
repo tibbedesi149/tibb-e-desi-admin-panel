@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BookOpen, ExternalLink, LayoutDashboard, LogOut, Mail, Menu, MessageSquare, Package, Settings,
-  ShoppingCart, TicketPercent, Users, X, type LucideIcon,
+  ShoppingCart, Tag, TicketPercent, Users, X, type LucideIcon,
 } from 'lucide-react';
 import { logout } from '@/app/actions/auth';
 import { LogoMark } from '@/components/Logo';
@@ -25,6 +25,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: 'Selling',
     items: [
       { href: '/products', label: 'Products and stock', icon: Package },
+      { href: '/labels', label: 'Labels', icon: Tag },
       { href: '/coupons', label: 'Coupons', icon: TicketPercent },
     ],
   },

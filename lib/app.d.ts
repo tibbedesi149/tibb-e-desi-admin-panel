@@ -2,6 +2,8 @@
 interface Window {
   TibbApp?: {
     saveFile(name: string, text: string): void;
+    /** Missing in version 1.2 and older */
+    saveData?(name: string, type: string, base64: string): void;
     print(): void;
     setDark(dark: boolean): void;
   };

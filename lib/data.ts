@@ -2,8 +2,9 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { asAdmin } from '@/lib/admin-db';
 import { normalizePhone, today } from '@/lib/format';
+import { labelDefaults, type LabelText } from '@/lib/label/fields';
 import type {
-  ContactMessage, Coupon, CustomerNote, CustomerSummary, DashboardStats, Order, OrderEvent, StoreSettings,
+  ContactMessage, Coupon, CustomerNote, CustomerSummary, DashboardStats, DbProduct, Order, OrderEvent, StoreSettings,
 } from '@/lib/types';
 
 // Reads used by the pages. Changes are in app/actions/data.ts.
@@ -163,4 +164,21 @@ export const getStoreSettings = () =>
     const { data, error } = await db.from('store_settings').select('*').eq('id', 1).single();
     if (error) throw error;
     return data as StoreSettings;
+  });
+
+/** Every product with its label: the starting text, and what has been changed on it. */
+export const getLabels = () =>
+  asAdmin(async (db) => {
+    const [products, labels, settings] = await Promise.all([
+      db.from('products').select('*').order('is_active', { ascending: false }).order('created_at', { ascending: false }),
+      db.from('product_labels').select('product_id, details'),
+      db.from('store_settings').select('*').eq('id', 1).maybeSingle(),
+    ]);
+    for (const r of [products, labels, settings]) if (r.error) throw r.error;
+    const saved = new Map((labels.data ?? []).map((l) => [l.product_id as string, l.details as Partial<LabelText>]));
+    return (products.data as DbProduct[]).map((product) => ({
+      product,
+      defaults: labelDefaults(product, settings.data as StoreSettings | null),
+      changes: saved.get(product.id) ?? {},
+    }));
   });

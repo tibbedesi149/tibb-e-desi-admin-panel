@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { asAdmin } from '@/lib/admin-db';
 import { normalizePhone, slugify } from '@/lib/format';
+import { LABEL_FIELDS, LOOKS, SHAPES, type LabelText } from '@/lib/label/fields';
 import type {
   ContactMessage,
   Coupon,
@@ -129,6 +130,27 @@ export async function updateProduct(id: string, changes: Partial<DbProduct>) {
 
 export async function deleteProduct(id: string) {
   return asAdmin((db) => deleteRow(db, 'products', id));
+}
+
+// Labels
+
+/** Saves only what differs from the label's own starting text. An empty box is saved as empty. */
+export async function saveLabel(productId: string, input: Partial<LabelText>) {
+  return asAdmin(async (db) => {
+    const details: Partial<LabelText> = {};
+    for (const [key, max] of Object.entries(LABEL_FIELDS) as [keyof LabelText, number][]) {
+      if (typeof input?.[key] === 'string') details[key] = input[key].trim().slice(0, max);
+    }
+    if (details.shape !== undefined && !Object.hasOwn(SHAPES, details.shape)) throw new Error('Choose a shape');
+    if (details.look !== undefined && !Object.hasOwn(LOOKS, details.look)) throw new Error('Choose a colour');
+    for (const key of ['height_cm', 'around_cm'] as const) {
+      const cm = Number(details[key]);
+      if (details[key] !== undefined && !(cm >= 2 && cm <= 60)) throw new Error('Label sizes must be between 2 and 60 cm');
+    }
+    const { error } = await db.from('product_labels')
+      .upsert({ product_id: productId, details, updated_at: new Date().toISOString() }, { onConflict: 'product_id' });
+    if (error) throw error;
+  });
 }
 
 // Orders

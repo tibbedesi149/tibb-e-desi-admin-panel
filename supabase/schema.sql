@@ -805,3 +805,13 @@ BEGIN
 END $$;
 
 NOTIFY pgrst, 'reload schema';
+
+-- What is typed on the Labels page of the admin panel. Only the admin panel can read it.
+CREATE TABLE IF NOT EXISTS public.product_labels (
+    product_id TEXT PRIMARY KEY REFERENCES public.products(id) ON DELETE CASCADE,
+    details JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE public.product_labels ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.product_labels FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.product_labels TO service_role;
