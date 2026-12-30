@@ -19,5 +19,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/shadowfax$|_next/static|_next/image|images/|icon\\.svg$|apple-icon\\.png$).*)'],
+  matcher: ['/((?!api/shadowfax$|api/new-orders$|sw\\.js$|manifest\\.webmanifest$|_next/static|_next/image|images/|icon\\.svg$|apple-icon\\.png$).*)'],
 };

@@ -1,6 +1,7 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { asAdmin } from '@/lib/admin-db';
+import { getAlertKeys } from '@/lib/alerts';
 import { normalizePhone, today } from '@/lib/format';
 import { labelDefaults, type LabelText } from '@/lib/label/fields';
 import type { PickupAddress } from '@/lib/shadowfax';
@@ -182,6 +183,13 @@ export const getPickupAddress = () =>
     const { data, error } = await db.from('pickup_address').select('*').eq('id', 1).maybeSingle();
     if (error) throw error;
     return data as PickupAddress | null;
+  });
+
+export const getAlerts = () =>
+  asAdmin(async (db) => {
+    const [keys, devices] = await Promise.all([getAlertKeys(db), db.from('alert_devices').select('endpoint')]);
+    if (devices.error) throw devices.error;
+    return { publicKey: keys.public_key, endpoints: devices.data.map((d) => d.endpoint as string) };
   });
 
 /** Every product with its label: the starting text, and what has been changed on it. */

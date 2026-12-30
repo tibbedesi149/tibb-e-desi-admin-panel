@@ -28,6 +28,8 @@ Set the same variables on your hosting provider.
 - **Messages**: from the contact page, with WhatsApp, call and email replies.
 - **Labels**: fill in each product's label, see it, and download it for printing.
 - **Products and stock**, **Coupons**, **Journal**, **Subscribers**.
+- **New-order alerts**: a phone notification for every order, turned on per device in Store settings. No keys to set: the database
+  calls `/api/new-orders` through `alert_settings.url`, which must be this panel's own address.
 - **Store settings**: phone, WhatsApp, address, hours and delivery fee shown on the website.
 
 `supabase/schema.sql` is the same file in the website repository. Change both together.
